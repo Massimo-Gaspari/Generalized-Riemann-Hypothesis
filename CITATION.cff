@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper."
+title: "Anatomy of a Formal Proof of the Generalized Riemann Hypothesis"
+type: software
+authors:
+  - family-names: Gaspari
+    given-names: Massimo
+    affiliation: "Department of Physics, Informatics and Mathematics, University of Modena and Reggio Emilia, Italy"
+    email: massimo.gaspari@unimore.it
+    orcid: "https://orcid.org/0000-0003-2754-9258"
+date-released: 2026-12-12
+url: "https://github.com/Massimo-Gaspari/Generalized-Riemann-Hypothesis"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
+preferred-citation:
+  type: report
+  title: "Anatomy of a Formal Proof of the Generalized Riemann Hypothesis"
+  authors:
+    - family-names: Gaspari
+      given-names: Massimo
+      orcid: "https://orcid.org/0000-0003-2754-9258"
+  year: 2026
+  month: 12
+  url: "https://github.com/Massimo-Gaspari/Generalized-Riemann-Hypothesis"

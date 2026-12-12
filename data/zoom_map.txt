@@ -1,0 +1,60 @@
+Zoom map: theorems whose proof weight is >= 30000 lines, by direct use, from New.grh.
+own = lines of the theorem's own declaration; weight = lines of everything it rests on; read = lines of
+project definitions needed to read its statement.
+
+New.grh  [own 22 | weight 83944 | read 3]  New.Main
+  eventually_primeError_le_rpow  [own 21 | weight 83603 | read 36]  New.Main
+    star_inequality  [own 29 | weight 83065 | read 728]  New.Main
+      Data.integral_forms_long  [own 12 | weight 78135 | read 1881]  New.Endgame.LongForms
+        Data.heightLe_volume_ratio_sq  [own 17 | weight 66974 | read 2269]  New.Endgame.LongForms
+          Data.heightLe_liftVolume_ratio  [own 31 | weight 66833 | read 1986]  New.Rows.LiftVolumeHeight
+            exists_comparison_forms  [own 34 | weight 64941 | read 1877]  New.Rows.ComparisonForms
+              Data.finrank_rows_ne_zero  [own 6 | weight 61248 | read 1172]  New.Filling.FillingTheorem
+              Data.finrank_rows_eq_finrank_goodForms  [own 5 | weight 49465 | read 1184]  New.Trace.GoodFormTransfer
+            Data.finrank_rows_eq_finrank_goodForms  [own 5 | weight 49465 | read 1184]  New.Trace.GoodFormTransfer
+              Data.hasRigidLabels_spaceY_zero  [own 14 | weight 48150 | read 1205]  New.Trace.LabelRigidity
+              Data.hasRigidLabels_spaceW  [own 7 | weight 43409 | read 1111]  New.Trace.LabelRigidity
+          Data.volume_iota_eq_prod_liftVolume  [own 27 | weight 49598 | read 2254]  New.Rows.RowVolume
+            Data.finrank_rows_eq_finrank_goodForms  [own 5 | weight 49465 | read 1184]  New.Trace.GoodFormTransfer  (above)
+            Data.hasRigidLabels_spaceY_zero  [own 14 | weight 48150 | read 1205]  New.Trace.LabelRigidity
+              Data.occurringLabels_subsingleton  [own 42 | weight 41919 | read 1249]  New.GaloisRep.LabelUniqueness
+            Data.hasRigidLabels_spaceW  [own 7 | weight 43409 | read 1111]  New.Trace.LabelRigidity
+              Data.occurringLabels_subsingleton  [own 42 | weight 41919 | read 1249]  New.GaloisRep.LabelUniqueness
+        exists_isFitFamily  [own 46 | weight 59329 | read 1883]  New.Selmer.FitTwistsExist
+          denominatorLe_rowBudget  [own 125 | weight 50165 | read 1942]  New.Selmer.DenominatorBound
+            exists_baseLevel  [own 57 | weight 42618 | read 1756]  New.Selmer.BaseLevelOfLabel
+              normalisedRep_quadratic_on_inertia  [own 29 | weight 42131 | read 1334]  New.Selmer.LabelledColumns
+              isLabelledColumn_of_hasProductLabel  [own 14 | weight 41955 | read 1400]  New.Selmer.LabelledColumns
+              Isotypic.attached_galRep  [own 3 | weight 37128 | read 374]  Lib.Adelic.CuspForms.BaseLevel
+              IsLabelledColumn.twist_avatar  [own 19 | weight 32992 | read 1288]  New.Selmer.LabelledColumns
+            eventually_heckePoly_eq_string_mul  [own 24 | weight 39484 | read 1199]  New.Selmer.HeckeString
+              isRoot_hecke_string  [own 14 | weight 39435 | read 1194]  New.Selmer.HeckeString
+              Isotypic.attached_galRep  [own 3 | weight 37128 | read 374]  Lib.Adelic.CuspForms.BaseLevel
+            isRoot_hecke_string  [own 14 | weight 39435 | read 1194]  New.Selmer.HeckeString
+              Isotypic.attached_galRep  [own 3 | weight 37128 | read 374]  Lib.Adelic.CuspForms.BaseLevel
+              sphericalCompat_std  [own 78 | weight 37101 | read 526]  Lib.GaloisRep.Main.SphericalAllRanks
+            BaseLevel.exists_diagOp_mem_ellIntegralForms  [own 120 | weight 38867 | read 538]  New.Patching.OnePrimeTie
+              BaseLevel.exists_tie  [own 88 | weight 38732 | read 576]  New.Patching.OnePrimeTie
+              BaseLevel.charpoly_mem_heckeAlgebra  [own 15 | weight 37279 | read 487]  New.Patching.OnePrimeTie
+            BaseLevel.charpoly_mem_heckeAlgebra  [own 15 | weight 37279 | read 487]  New.Patching.OnePrimeTie
+              Isotypic.attached_galRep  [own 3 | weight 37128 | read 374]  Lib.Adelic.CuspForms.BaseLevel
+            Isotypic.attached_galRep  [own 3 | weight 37128 | read 374]  Lib.Adelic.CuspForms.BaseLevel
+              sphericalCompat_std  [own 78 | weight 37101 | read 526]  Lib.GaloisRep.Main.SphericalAllRanks
+          Data.hasRigidLabels_spaceW  [own 7 | weight 43409 | read 1111]  New.Trace.LabelRigidity  (above)
+          exists_hasRow_auxPair  [own 33 | weight 43020 | read 1919]  New.Selmer.RowsExist
+            isLabelledColumn_of_hasProductLabel  [own 14 | weight 41955 | read 1400]  New.Selmer.LabelledColumns
+              Attached.isLabelledAt  [own 66 | weight 39468 | read 633]  Lib.GaloisRep.LocalGlobal.LabelCompatibility
+              sphericalCompat_std  [own 78 | weight 37101 | read 526]  Lib.GaloisRep.Main.SphericalAllRanks
+            sphericalCompat_std  [own 78 | weight 37101 | read 526]  Lib.GaloisRep.Main.SphericalAllRanks
+            exists_row_for_all_twists  [own 32 | weight 33741 | read 1669]  New.Selmer.RowsExist
+              IsLabelledColumn.twist_avatar  [own 19 | weight 32992 | read 1288]  New.Selmer.LabelledColumns
+          exists_row_for_all_twists  [own 32 | weight 33741 | read 1669]  New.Selmer.RowsExist  (above)
+        Data.volume_iota_eq_prod_liftVolume  [own 27 | weight 49598 | read 2254]  New.Rows.RowVolume  (above)
+      Data.exists_family_covolumeSq_le  [own 18 | weight 68108 | read 1889]  New.Endgame.LongForms
+        Data.enough_forms  [own 9 | weight 64006 | read 2687]  New.Endgame.ShortAndEnough
+          Data.finrank_rows_ne_zero  [own 6 | weight 61248 | read 1172]  New.Filling.FillingTheorem
+            Data.ramifiedColumns_fill_rows  [own 25 | weight 61242 | read 1997]  New.Filling.FillingTheorem
+              Data.finrank_rows_le_mass  [own 13 | weight 54380 | read 1616]  New.Filling.RowDimension
+          Data.ramifiedColumns_fill_rows  [own 25 | weight 61242 | read 1997]  New.Filling.FillingTheorem  (above)
+        Data.short_forms  [own 35 | weight 34274 | read 2826]  New.Endgame.ShortAndEnough
+      Data.finrank_rows_ne_zero  [own 6 | weight 61248 | read 1172]  New.Filling.FillingTheorem  (above)

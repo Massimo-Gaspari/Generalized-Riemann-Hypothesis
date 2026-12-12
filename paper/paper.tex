@@ -1,0 +1,796 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,hyperref}
+\usepackage{tikz,graphicx}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing,calc}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem*{boxA}{Theorem A (short forms)}
+\newtheorem*{boxB}{Theorem B (enough forms)}
+\newtheorem*{boxC}{Theorem C (integral forms are long)}
+\newtheorem*{boxF}{Lemma F (the family)}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lean}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\R}{\mathbb{R}}\newcommand{\C}{\mathbb{C}}\newcommand{\Z}{\mathbb{Z}}\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cD}{\mathcal{D}}\newcommand{\cB}{\mathcal{B}}
+\newcommand{\re}{\operatorname{Re}}\newcommand{\im}{\operatorname{Im}}
+\newcommand{\rem}{\mathrm{rem}}\newcommand{\thick}{\#\mathrm{thick}}\newcommand{\tops}{\#\mathrm{tops}}
+\title{Anatomy of a Formal Proof of the\\ Generalized Riemann Hypothesis}
+\author{Massimo Gaspari\\[2pt]
+{\normalsize Department of Physics, Informatics and Mathematics,}\\
+{\normalsize University of Modena and Reggio Emilia, I-41125 Modena, Italy}\\[2pt]
+{\normalsize \texttt{massimo.gaspari@unimore.it}\quad ORCID \texttt{0000-0003-2754-9258}}}
+\date{12 December 2026}
+\hypersetup{pdfauthor={Massimo Gaspari},pdftitle={Anatomy of a Formal Proof of the Generalized Riemann Hypothesis}}
+\begin{document}\sloppy\maketitle
+\begin{abstract}
+The Riemann Hypothesis, with its generalization to Dirichlet $L$-functions, now has a proof that a computer has
+checked: in its compact edition, $84{,}000$ lines of Lean. Written accounts of it have followed, of sixty to
+seven hundred pages. We ask a different question: what is the shape of the formal proof, and how little of it
+must a mathematician read to hold the whole argument? We answer with measurements.
+\emph{The whole proof passes through one narrow waist}: a one-sided bound for a weighted sum over primes, which
+takes $36$ lines of definitions to state and carries $99.6\%$ of the proof.
+\emph{Above the waist, everything fits in a few pages}, and we give it, relative to a short list of stated lemmas
+of the library: the hypothesis follows from the prime bound by a criterion of Landau type, and the prime bound
+follows from three deep theorems through a single inequality between nine real numbers, the \emph{squeeze}.
+\emph{Below the waist there is no shortcut}: in a greedy search, citing the $30$ most useful background lemmas
+hides only $12\%$ of the proof. But the proof is long because it is wide, not because it is deep: every one of
+its $12{,}385$ declarations lies within $18$ steps of the final theorem, and no chain of reasoning in it is longer
+than $1{,}780$ lines.
+We also trace where the exponent $\frac12$ comes from: it is the balance between the number of theta lifts and
+the price of the level.
+The deep step has a miniature: played with one integer polynomial on $[0,1]$ in place of a family of
+automorphic forms, the same squeeze is Nair's proof of Chebyshev's lower bound, checked here over Mathlib alone.
+A certificate file makes the Lean kernel confirm our two deductions and the statement of every theorem we quote.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+\paragraph{The situation.} On 20 November 2026 L.~Alp\"oge released a proof of the Riemann Hypothesis, and of its
+generalization to Dirichlet $L$-functions, written entirely in the proof assistant Lean~4~\cite{Lean4} on top of
+the library Mathlib~\cite{Mathlib}. The release was formal code only, about $17.4$ million lines in $175{,}187$ files; in the accompanying
+note~\cite{Alpoge} the author writes that it is routine to produce from it a huge, unreadable document. Five days
+later L.~Sernau and collaborators released a much shorter Lean proof of the same theorems~\cite{grhlean}, whose
+compact edition has $794$ files. A proof of this kind is
+accepted by a small program, the kernel, only if every step follows from the rules, so the correctness of the derivation does not
+rest on a referee. What it does not provide is understanding; the written accounts described next address that. This paper measures the formal object itself.
+
+\paragraph{Related work.} Within three weeks of the release several written accounts appeared. Rubinstein's
+outline of the shortened proof~\cite{RubOutline} ($61$ pages) goes through the argument in fifteen steps: it proves
+or sketches the analytic reduction and the deduction of the final bound from three theorems A, B, C, and it states
+these three and outlines their proofs. Liu~\cite{Liu} gives a written proof of $698$ pages that follows the same
+shorter arrangement and whose proofs rely on the published literature, not on the Lean formalization. A
+book-length account of the original archive~\cite{Roadmap} has also appeared.
+On the side of measurement, Takamatsu et al.~\cite{Takamatsu} compare three versions of the Lean code declaration by declaration
+and find that the shortening is rewriting, not pruning. The verification has been reproduced independently
+\cite{Sutherland,RubCheck,Molnar}. All of these are preprints or working drafts.
+
+\paragraph{The question.} What is the shape of the formal proof, and how little of it must a mathematician read
+to hold the whole argument? We do not try to explain the deep part. We locate it, measure it, and give in brief
+what stands above it.
+
+\paragraph{The argument in one breath.} Suppose that some $L(s,\chi)$ had a zero $\rho$ with $\re\rho>\frac12$.
+Then, for a suitable modulus $N_0$ and a suitable prime $d$, too many prime powers $\nu\equiv1\bmod N_0$ would fail
+to be squares mod $d$: a weighted count of them would exceed its expected value by more than $x^{8\varepsilon-1/2}$,
+with a small $\varepsilon>0$, for arbitrarily large $x$ (a criterion of Landau type). In our reading of the library (Section~\ref{sec:why}; compare Steps 5--8 of~\cite{RubOutline}), such
+an excess forces divisibility in the derivatives of certain theta lifts and so makes these automorphic forms short.
+But the forms are integral and there are enough of them, and a family of integral forms cannot be that short (the
+product formula).
+
+\paragraph{Results.}
+\begin{enumerate}
+\item \emph{Verification} (Section~\ref{sec:verify}). We rebuilt the original release and the compact edition from source in a sandbox and
+replayed them with independent checkers, as others have done~\cite{Sutherland,RubCheck,Molnar}; all accept, and
+all reject a planted false theorem.
+\item \emph{The shape} (Section~\ref{sec:shape}). The proof has one waist: apart from GRH itself, the one-sided
+prime bound, Theorem~\ref{thm:bound}, is the only theorem whose statement is cheap to read and whose proof carries
+most of the whole ($83{,}603$ of $83{,}944$ lines; Figure~\ref{fig:shape}). Below the waist the proof is a web, wide and not deep.
+\item \emph{The top, in a few pages} (Sections~\ref{sec:top}--\ref{sec:squeeze}). GRH is derived from the prime
+bound, and the prime bound from three deep theorems A, B, C, with every further input stated. Section~\ref{sec:limits}
+lists which steps are proved in this paper, which are stated and certified, and which are only outlined.
+\item \emph{The remainder, numerically} (Section~\ref{sec:top}). The prime remainder is a sum over zeros in
+which untwisted zeros count positively and twisted zeros negatively; computed for $d=7$, the two sides agree to
+$0.045$ up to $x=10^7$.
+\item \emph{Why this sum, and why one half} (Section~\ref{sec:why}). The weight of the prime sum is a forced
+divisibility of derivatives of theta lifts at non-split primes, and the exponent $\frac12$ is the balance
+$m^2\approx x$ between the number of lifts and the price of the level. The arithmetic conditions on $N_0$ and
+$d$ are traced to the places where the library uses them.
+\item \emph{A miniature} (Section~\ref{sec:game}). The deep step has the shape of the Gelfond--Schnirelman
+method; its smallest instance is a complete, formally checked proof of $\psi(2n+1)\ge n\log 4$. Stepanov's proof of the
+Riemann Hypothesis for curves over finite fields is a second instance, with the same one-sided outcome.
+\item \emph{A map and a certificate} (Sections~\ref{sec:zoom}, \ref{sec:cert}). The heaviest steps below the waist, each with its reading cost
+($12$ theorems here, $34$ in the ancillary file); and three Lean files with which the kernel
+confirms the deductions and the theorems stated in this paper.
+\end{enumerate}
+
+\paragraph{What is, and is not, claimed.} This paper does not compete with the expositions:
+Sections~\ref{sec:top}--\ref{sec:squeeze} give only the top of the argument, as briefly as the Lean statements
+allow, and for the mathematics behind it the reader should turn to~\cite{RubOutline,Liu}. What we add is the
+measured shape of the formal proof, a certificate by which the Lean kernel confirms our transcriptions, and a small
+formal model of the deep step. The paper contains no new mathematics: the proof is due to
+Alp\"oge~\cite{Alpoge}, in the shorter arrangement of Sernau et al.~\cite{grhlean} (Apache~2.0), which replaces
+several of the original arguments~\cite{RubOutline}. We have not refereed the mathematics below the waist. Theorems A, B, C are
+presented as statements certified by the kernel, with a map of what lies inside. Machine checking establishes that
+the formal statements follow from the axioms; that the formal statement of the final theorem is the Riemann
+Hypothesis can be checked by reading three lines over Mathlib (Section~\ref{sec:top}), given Mathlib's definitions of $\zeta$ and of $L(s,\chi)$. Acceptance of the proof by
+the mathematical community is a separate matter, which this paper does not address; the repository of the compact
+edition itself says that no mathematician has read it through.
+
+\paragraph{Conventions.} All measurements are for the compact edition~\cite{grhlean} at commit \texttt{72fead1},
+built with Lean~4.35.0. A \emph{declaration} is one named definition or theorem of the Lean source, and a \emph{line} is a source line
+of a hand-written declaration, its comment header included; \texttt{sorry} is Lean's placeholder for a missing
+proof; a statement \emph{over Mathlib alone} uses no definition beyond those of the standard library Mathlib. GRH
+depends on $12{,}385$ hand-written declarations with $83{,}944$ lines. (The repository's own counter, which counts
+differently, gives about $76{,}000$.) Names in typewriter type are Lean names. Figure~\ref{fig:glance} shows the whole
+argument and, below it, the measured shape of the part that is not explained; the sections follow it from the
+top down.
+
+\begin{figure}[p]\centering\fussy
+\makebox[\textwidth][c]{\input{fig_glance.tex}}
+\caption{The proof at a glance. Arrows mean ``implies''. In (2), bars that lie above each other depend on the same
+lines of the proof; the bar of C is in two pieces, and $1.1\%$ of the lines, at the right end, are used by none of
+the three theorems.}\label{fig:glance}
+\end{figure}
+
+\section{The object, and what we verified}\label{sec:verify}
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}\toprule
+ & original release~\cite{Alpoge} & compact edition~\cite{grhlean}\\\midrule
+size & $175{,}187$ files, Lean 4.33.1 & $794$ files, Lean 4.35.0\\
+build from source & $0$ errors, no \texttt{sorry} & $0$ errors, no \texttt{sorry}\\
+axioms of the final theorems & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} & the same three\\
+fresh replay by Lean's checker & accepted & accepted\\
+further checkers & \texttt{lean4lean}~\cite{lean4lean}: accepted, $2{,}660{,}201$ declarations &
+ six checkers, among them \texttt{lean4lean} and \texttt{nanoda}: all accept ($204{,}576$ declarations by the count of \texttt{lean4lean})\\
+planted false theorem & rejected by both & rejected by all six\\\bottomrule
+\end{tabular}\end{center}
+All runs were made in a sandbox without network access. The final statement of both editions is Mathlib's
+\lean{RiemannHypothesis} together with the statements for Dirichlet $L$-functions of Section~\ref{sec:top}. In the
+compact edition these are five theorems: \lean{RiemannHypothesis}; the same for the zeros of $\zeta$, stated
+directly; $L(s,\chi)\ne0$ for $\re s>\frac12$; the zeros of $L(s,\chi)$ with $0<\re s<1$ lie on $\re s=\frac12$; and
+the last statement for primitive $\chi$. One
+caveat: the checkers that accepted the original release follow the design of Lean's kernel; the independently
+written \texttt{nanoda} did not fit in our machine's memory for the original and gave no verdict there. It accepts
+the compact edition, and Rubinstein~\cite{RubCheck} reports a run of \texttt{nanoda} on the original release
+without errors. Further independent verifications are recorded in~\cite{Sutherland,Molnar}. Our export for the checkers contains the five final theorems and
+everything they depend on. The export made by Lean's Comparator tool also lists the built-in constants of the
+kernel and has four declarations more ($204{,}583$ against $204{,}579$ by the count of \texttt{con-ron} and \texttt{con-leche}, two of the six checkers, which ship with
+the Lean toolchain and count three more than \texttt{lean4lean}; measured here). The count $204{,}583$ is the one reported in~\cite{Molnar}. The six checkers are Lean's own in its two modes, \texttt{lean4lean}, \texttt{nanoda}, \texttt{con-leche} and \texttt{con-ron}. The measurements below concern the compact edition only.
+
+\section{The shape of the proof}\label{sec:shape}
+The statements named in this section are those of Figure~\ref{fig:glance}, and Lemma F of Section~\ref{sec:squeeze}; they are given in
+Sections~\ref{sec:top}--\ref{sec:boxes}.
+\begin{definition}\label{def:measures} For a theorem $T$ of the library, its \emph{reading base} is the set of
+hand-written definitions (those of Mathlib excluded) that one must read, following definitions into
+their bodies, in order to read the statement of $T$. Its \emph{proof weight} is the number of lines of all
+hand-written declarations on which the proof of $T$ depends, directly or indirectly.\end{definition}
+Both are computed from the dependency graph of the compiled library, in which the dependencies of each statement and
+of each proof are recorded separately. The extractor and the scripts are ancillary files, listed in the README file.
+
+\begin{center}\begin{tabular}{lrrr}\toprule
+statement & reading base (defs) & (lines) & proof weight (lines)\\\midrule
+GRH, half-plane form & 1 & 3 & 83{,}944\\
+one-sided prime bound (Theorem~\ref{thm:bound}) & 11 & 36 & 83{,}603\\
+Landau criterion (Theorem~\ref{thm:landau}) & 7 & 24 & 576\\
+inequality $(\star)$ (Theorem~\ref{thm:star}) & 202 & 728 & 83{,}065\\
+Theorem A & 772 & 2{,}826 & 34{,}274\\
+Theorem B & 735 & 2{,}687 & 64{,}006\\
+Theorem C & 546 & 1{,}881 & 78{,}135\\\midrule
+all of the above together & 780 & 2{,}852 & \\\bottomrule
+\end{tabular}\end{center}
+
+GRH depends on $8{,}569$ theorems ($69{,}529$ lines) and $3{,}816$ other declarations, mostly definitions
+($14{,}415$ lines).
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_shape.pdf}
+\caption{The shape of the proof, from its dependency graph. (a) Every theorem that GRH depends on; statements
+over Mathlib alone are drawn at $0$. (b) The lines of the proof by distance from GRH, the least number of steps
+``uses directly'' from GRH down to a declaration.}\label{fig:shape}
+\end{figure}
+
+\paragraph{One waist.} Call a theorem a \emph{waist} if its statement is cheap to read and its proof carries most
+of the whole. The following table lists, for several limits on the reading base, the heaviest theorems that GRH depends on, GRH itself
+($83{,}944$ lines) left aside.
+\begin{center}\small\begin{tabular}{rrrr}\toprule
+reading base at most & theorems & heaviest & next\\\midrule
+$25$ lines & $3{,}303$ & $3{,}066$ & $3{,}057$\\
+$50$ lines & $4{,}475$ & prime bound, $83{,}603$ & $3{,}624$\\
+$100$ lines & $5{,}733$ & prime bound, $83{,}603$ & $3{,}890$\\
+$200$ lines & $6{,}555$ & prime bound, $83{,}603$ & $9{,}136$\\
+$400$ lines & $7{,}265$ & prime bound, $83{,}603$ & $37{,}128$\\\bottomrule
+\end{tabular}\end{center}
+Up to $200$ lines of definitions, nothing but the prime bound carries more than $11\%$ of the proof.
+
+Figure~\ref{fig:shape}(a) shows the same finding without a threshold. Each of the $8{,}569$ theorems is a point,
+placed by its reading base and its proof weight. The weight grows with the reading base along a diagonal band, and
+the corner of statements that are cheap to read and heavy to prove holds two points: GRH and the prime bound. Of
+the $21$ theorems that carry at least half of the proof, the cheapest to read after these two is $(\star)$, with
+$728$ lines of definitions.
+
+
+\paragraph{Eighteen steps.} Let the \emph{distance} of a declaration from GRH be the least number of steps
+``uses directly'' that lead from GRH down to it (auto-generated declarations are looked through). Every one of the
+$12{,}385$ declarations lies within distance $18$, and $53\%$ of the lines lie within distance $8$
+(Figure~\ref{fig:shape}(b)). The proof has the profile of a spindle: one declaration at the top, $13$ at distance
+$1$, more than $2{,}000$ at each of the distances $7$ and $8$, and three at distance $18$. Short routes therefore
+lead from the final theorem to every part of the proof.
+
+\paragraph{Every chain is short.} A reader who doubts a step can follow it down: from the declaration under doubt
+to one hand-written declaration that it uses directly, in its statement or in its proof, and so on until only
+Mathlib is used. The \emph{cost} of such a chain, started at GRH, is the number of lines of the declarations on it.
+\begin{center}\small\begin{tabular}{lrr}\toprule
+ & theorems and definitions & theorems only\\\midrule
+longest chain, in lines & $1{,}780$ ($2.1\%$ of the proof) & $1{,}773$\\
+declarations on that chain & $49$ & $32$\\
+most declarations on any chain & $97$ & $71$\\
+longest single declaration & $161$ & $161$\\
+average chain, each next declaration chosen at random & $33$ lines & $36$ lines\\\bottomrule
+\end{tabular}\end{center}
+(In the second column a chain passes through theorems only, by direct uses of one theorem in another.)
+So the proof is long because it is wide, not because it is deep: no chain of reasoning in it is longer than
+$1{,}780$ lines, about thirty pages, and no single step is longer than $161$ lines. Any one doubt of a reader can
+be followed to the bottom in that space, with the kernel vouching for the branches not taken. This does not
+replace reading the proof: following one chain checks that chain only, and the statements met on the way must still be understood
+(Section~\ref{sec:zoom} gives their reading bases). The longest chain runs from GRH through Theorem C, Galois
+representations attached to cusp forms and a $p$-adic comparison theorem, down to the five lemma.
+
+\paragraph{No deep step is elementary to state.} $565$ of the theorems have statements over Mathlib alone; the
+heaviest of them carries $562$ lines.
+
+\paragraph{Citing background lemmas does not shorten the proof.} The library has a new part and a background part
+(\texttt{Lib}, $66.8\%$ of the lines). Suppose a paper may \emph{cite} $k$ theorems of the background part: their
+statements are kept and their proofs hidden. We take as candidates the $1{,}411$ background theorems with reading
+base at most $400$ lines and own proof weight at least $400$, and choose greedily. The best single citation hides
+$883$ lines; $30$ citations hide $9{,}722$ lines, $11.6\%$. (These counts include the cited declarations
+themselves, $113$ and $1{,}752$ lines, of which a reader would still read the statements. At each step every candidate is evaluated again, since the gain of a citation can grow after others have been made.) A greedy search gives no upper bound for the best
+choice, so this is evidence and not a theorem; its cause is visible in the graph: the lemmas under one deep
+theorem are used again under the others, so hiding one proof frees little. Consistently, only $0.13\%$ of the code of the library is unused by GRH. The length of the formal proof is therefore not an artefact
+of presentation. What can be made small is the part a reader needs in order to follow the argument.
+
+\paragraph{Three theorems, one mass.} The three deep theorems A, B, C of Section~\ref{sec:boxes} are not three
+separate pillars. Splitting the $83{,}944$ lines by which of the three depend on them (Figure~\ref{fig:glance}, part 2):
+\begin{center}\small\begin{tabular}{lrr@{\qquad}lrr}\toprule
+needed by & lines & share & needed by & lines & share\\\midrule
+all three & $28{,}013$ & $33.4\%$ & A only & $2{,}640$ & $3.1\%$\\
+B and C, not A & $33{,}764$ & $40.2\%$ & B only & $27$ & $0.0\%$\\
+A and B, not C & $2{,}202$ & $2.6\%$ & C only & $14{,}939$ & $17.8\%$\\
+A and C, not B & $1{,}419$ & $1.7\%$ & none of the three & $940$ & $1.1\%$\\\bottomrule
+\end{tabular}\end{center}
+Theorem C alone depends on $78{,}135$ lines, and once C is granted, A and B together cost $4{,}869$ lines more
+($5.8\%$). Theorem B has $27$ lines of its own. In terms of proof, the three theorems are one body of machinery, of
+which C alone uses $93\%$; this is the precise sense in which the proof is a web.
+
+\paragraph{No single field dominates.} By area of the library, the largest contributions to the proof of GRH are:
+Shimura varieties $7.8\%$, the Weil representation $7.5\%$, general lemmas $7.1\%$, cohomology $6.3\%$, the new ``filling'' construction $6.2\%$,
+class field theory $5.7\%$, adelic analysis $5.7\%$, discrete series $5.1\%$, $p$-adic Hodge theory $5.0\%$, and three areas with $4.0\%$ each (the new ``Selmer'' and
+``exchange'' parts, and Galois representations); the analytic number theory of Section~\ref{sec:top} is $0.7\%$.
+There are $39$ areas in all (Figure~\ref{fig:glance}, part 3). The proof is therefore not hard in one place: it is spread over a dozen theories, none of which holds more
+than $8\%$ of it.
+
+\section{The top: GRH from a one-sided prime bound}\label{sec:top}
+The final statement, which needs three lines of definitions beyond Mathlib, is: for every $q\ge 1$, every Dirichlet character $\chi$ mod $q$ and
+every $s$ with $\re s>\tfrac12$, $L(s,\chi)\ne 0$, unless $\chi$ is principal and $s=1$. Here $L(s,\chi)$ is the
+$L$-function of $\chi$ as a character mod $q$, primitive or not. The statements on the critical line, and
+\lean{RiemannHypothesis} as defined in Mathlib, follow by the functional equation (a few lines of Lean).
+
+(Fuller accounts of the reduction of this section and the next are Steps 1--4 and 9--10 of~\cite{RubOutline} and
+the introduction of~\cite{Liu}; the inequality $(\star)$ below is the main inequality (M) of~\cite{RubOutline}.)
+
+The whole proof concerns one function of $x$: the error term in a smoothed count of the prime powers
+$\equiv1\bmod M$ that are not squares mod $d$.
+\begin{definition}[\lean{primeError}]\label{def:R} Let $d$ be a prime and $M\ge1$. Put
+$\lambda(\nu)=\Lambda(\nu)\bigl(1-(\tfrac{\nu}{d})\bigr)$ if $\nu\equiv 1 \bmod M$ and $\lambda(\nu)=0$ otherwise,
+where $\Lambda$ is von Mangoldt's function and $(\tfrac{\cdot}{d})$ the Legendre symbol. Thus on prime powers
+$\nu\equiv1\bmod M$ the weight is $2\Lambda(\nu)$ if $\nu$ is not a square mod $d$, $\Lambda(\nu)$ if $d\mid\nu$,
+and $0$ if $\nu$ is a non-zero square mod $d$. For a character $\xi$ mod $M$ let $\xi(\tfrac{\cdot}{d})$ be the
+product, a character mod $Md$, and let $\tilde L(s,\xi)$ be $L(s,\xi)$ for $\xi$ non-principal and
+$(s-1)L(s,\xi)$ for $\xi$ principal. The \emph{remainder} is
+\[ R_{d,M}(x)=\sum_{\nu\le x}\lambda(\nu)\Bigl(\frac1\nu-\frac1x\Bigr)-\frac{\log x}{\varphi(M)}
+ -\re\frac{1}{\varphi(M)}\Bigl(\sum_{\xi \bmod M}\Bigl(\frac{\tilde L'}{\tilde L}\bigl(1,\xi(\tfrac{\cdot}{d})\bigr)
+ -\frac{\tilde L'}{\tilde L}(1,\xi)\Bigr)-1\Bigr). \]
+\end{definition}
+The sum over $\nu$ is a smoothed count of the prime powers in the class $1$ mod $M$ that fail to be squares mod
+$d$; the other two terms are its expected main term and constant.
+
+\begin{theorem}[One-sided prime bound; \lean{eventually_primeError_le_rpow}]\label{thm:bound}
+Let $N_0$ be a multiple of $18480$, let $d$ be a prime such that $N_0$ divides $2(d+1)$ but not $d+1$
+(that is, $d\equiv N_0/2-1 \bmod N_0$), and let $0<\varepsilon<\tfrac1{100}$. Then
+$R_{d,N_0}(x)\le x^{8\varepsilon-1/2}$ for all large $x$.
+\end{theorem}
+The bound is one-sided: nothing is claimed about $-R_{d,N_0}$. Note $18480=2^4\cdot3\cdot5\cdot7\cdot11$; where each condition is used is traced in Section~\ref{sec:why}.
+
+\begin{theorem}[Landau criterion; \lean{entireL_ne_zero_of_primeError_le}]\label{thm:landau}
+Let $\beta>\tfrac12$ and let $a$ be a unit mod $M$ such that every prime $d\equiv a \bmod M$ satisfies
+$d\equiv 7\bmod 8$, $(d,M)=1$ and $R_{d,M}(x)\le x^{\beta-1}$ for large $x$. Then $\tilde L(\rho,\chi)\neq0$ for
+every $\chi$ mod $M$ and every $\rho$ with $\re\rho>\beta$.
+\end{theorem}
+
+\begin{proof}[Proof of GRH from Theorems \ref{thm:bound} and \ref{thm:landau}]
+Suppose $L(\rho,\chi)=0$ with $\chi$ mod $q$, $\re\rho>\frac12$, and $\rho\ne1$ if $\chi$ is principal. Put
+$\varepsilon=(\min(\re\rho,1)-\tfrac12)/51$. Then $\varepsilon\le\frac1{102}<\frac1{100}$, and
+$\beta:=8\varepsilon+\tfrac12<\min(\re\rho,1)\le\re\rho$ because $\frac{8}{51}<1$. Let $N_0=18480\,q$ and let
+$\chi'$ be the character mod $N_0$ induced by $\chi$. Then $L(s,\chi')$ is $L(s,\chi)$ times finitely many
+Euler factors, which are entire, so $L(\rho,\chi')=0$; and $\chi'$ is principal exactly when $\chi$ is, so
+$\tilde L(\rho,\chi')=0$ in both cases. Take the class $a=9240\,q-1=N_0/2-1$. It is a unit, since
+$a^2-1=18480\,q\,(4620\,q-1)\equiv0 \bmod N_0$. Every prime $d\equiv a\bmod N_0$ is prime to $N_0$, is
+$\equiv 7 \bmod 8$ because $8\mid 9240$, and satisfies the hypothesis of Theorem~\ref{thm:bound}, which gives
+$R_{d,N_0}(x)\le x^{\beta-1}$ for large $x$. Theorem~\ref{thm:landau} with $M=N_0$ gives
+$\tilde L(\rho,\chi')\ne0$, a contradiction.
+\end{proof}
+The certificate contains this deduction as \lean{grh_from_bound}. It is the library's own proof of GRH, repeated
+under a new name so that its inputs can be read off: the two theorems, the behaviour of $L$ under a change of
+modulus, and elementary facts about the class $a$.
+
+\subsection*{Proof of the Landau criterion from three inputs}
+Write $\operatorname{ord}_s f$ for the order of vanishing of $f$ at $s$.
+\begin{definition}[\lean{IsPolar}]\label{def:polar} A measurable $E:\R\to\R$ is \emph{polar with
+residues} $r:\C\to\C$ if $|E(v)|\le Ce^{v}$ for $v\ge0$, and $\int_0^\infty E(v)e^{(1-s)v}\,dv$ $(\re s>2)$
+continues to a meromorphic $\Phi$ on $\C$ that is analytic on $\re s\ge1$, the point $s=1$ included, and satisfies
+$(z-\rho)\Phi(z)\to r(\rho)$ as $z\to\rho$, for every $\rho$ with $\re\rho>0$.
+\end{definition}
+So $\Phi$ has at most simple poles in $\re s>0$, with residues $r$, and none on $\re s\ge1$. (Lean states the
+analyticity for the function $(s-1)\Phi(s)$ with the value $0$ at $s=1$, which amounts to the same.)
+\begin{proposition}[L1; \lean{isPolar_primeError}]\label{prop:L1} If $d\equiv7\bmod8$ is a prime not dividing $M$,
+then $v\mapsto R_{d,M}(e^v)$ is polar with residues
+\[ r(s)=\frac{1}{\varphi(M)\,s(1-s)}\sum_{\xi\bmod M}\Bigl(\operatorname{ord}_s\tilde L(\cdot,\xi)-\operatorname{ord}_s\tilde L\bigl(\cdot,\xi(\tfrac{\cdot}{d})\bigr)\Bigr)\qquad(s\ne0,1),\quad r(1)=0. \]
+\end{proposition}
+\begin{proposition}[L2, Landau's lemma; \lean{IsPolar.landau}]\label{prop:L2} Let $E$ be polar with residues $r$ and
+$\beta>0$. If $\re r(u)\ge0$ for all real $u>\beta$ and $E(v)\le e^{(\beta-1)v}$ for large $v$, then
+$r(\rho)=0$ for every $\rho$ with $\re\rho>\beta$.
+\end{proposition}
+\begin{proposition}[L3; \lean{exists_entireL_quadTwist_ne_zero}]\label{prop:L3} Let $\beta>\frac12$, $y\in\R$, and
+let $a$ be a unit mod $M$ all of whose primes are $\equiv7\bmod8$ and prime to $M$. Then some prime $d\equiv a$ has
+$\tilde L(s,\xi(\frac{\cdot}{d}))\ne0$ for all $\xi$ mod $M$ and all $s$ with $\re s\ge\beta$, $|\im s|\le y$.
+\end{proposition}
+\begin{proof}[Proof of Theorem~\ref{thm:landau}]
+Let $\re\rho>\beta$. If $\re\rho\ge1$ the claim is the classical non-vanishing on $\re s\ge1$, so let
+$\re\rho<1$. Choose $d$ by L3 with $y=|\im\rho|$, and let $E(v)=R_{d,M}(e^v)$, polar with the residues $r$ of L1.
+The hypothesis on $R_{d,M}$ reads $E(v)\le e^{(\beta-1)v}$ for large $v$.
+
+\emph{Sign on the real axis.} Let $u>\beta$ be real. If $u\ge1$, no $\tilde L$ vanishes at $u$ and $r(u)=0$. If
+$\beta<u<1$, the point $u$ lies in the rectangle $\re s\ge\beta$, $|\im s|\le y$ of L3, so every twisted order in $r(u)$ is $0$; what remains is a sum of
+orders, which are $\ge0$, divided by $\varphi(M)\,u(1-u)>0$. Hence $r(u)\ge0$.
+
+\emph{Conclusion.} By L2, $r(\rho)=0$. The point $\rho$ also lies in that rectangle, so again the twisted orders vanish,
+and $\rho(1-\rho)\ne0$ because $\frac12<\re\rho<1$. Therefore $\sum_\xi\operatorname{ord}_\rho\tilde L(\cdot,\xi)=0$;
+each term is a non-negative integer, so each is $0$, and $\tilde L(\rho,\chi)\ne0$.
+\end{proof}
+The idea is visible in the proof. A zero of $L(\cdot,\chi)$ would be a pole of the transform of $E$ with a positive
+residue, unless a zero of a twisted $L$-function cancelled it. L3 supplies a $d$ for which no cancellation can occur
+in that rectangle. On the real axis all residues then have one sign, which is what Landau's lemma needs. Only
+one prime $d$ of the class is used.
+
+\begin{remark}[On the inputs]\label{rem:inputs} L1 is a computation: $\sum_{\nu\le x}\lambda(\nu)(1/\nu-1/x)$ has
+Laplace transform $\frac{1}{s(s-1)}$ times the Dirichlet series of $\lambda$, and by orthogonality of characters
+that series is $\varphi(M)^{-1}\sum_\xi\bigl(\tilde L'/\tilde L(s,\xi(\frac{\cdot}{d}))-\tilde L'/\tilde L(s,\xi)\bigr)$
+up to the terms removed in Definition~\ref{def:R}; the twists are non-principal because $d$ is odd and prime to
+$M$. L2 is Landau's theorem~\cite{Landau}, \cite[\S15.1]{MV} that a Dirichlet integral of a function of one sign is
+singular at its real abscissa of convergence, applied to $Ke^{\beta v}-E(v)e^{v}\ge0$. L3 is a zero-density
+statement for quadratic twists, proved in the library through mean values over real characters (compare
+Jutila~\cite{Jutila}); it is the only one of the three that is not a textbook argument. All three are proved in the
+library; the Landau criterion with these inputs has proof weight $576$ lines.\end{remark}
+
+\subsection*{The remainder seen through the zeros}
+Proposition L1 has a concrete reading. A function whose Laplace transform has simple poles at the points $\rho$
+with residues $r(\rho)$ behaves like $\sum_\rho r(\rho)e^{(\rho-1)v}$. For a zero $\rho=\frac12+i\gamma$ on the
+critical line, $\rho(1-\rho)=\frac14+\gamma^2>0$, so L1 predicts
+\begin{equation}\label{eq:zeros}
+\sqrt x\,R_{d,M}(x)\;\approx\;\frac{1}{\varphi(M)}\Bigl(\ \sum_{\xi}\sum_{\tilde L(\frac12+i\gamma,\,\xi)=0}
+ \frac{\cos(\gamma\log x)}{\frac14+\gamma^2}\;-\;\sum_{\xi}\sum_{\tilde L(\frac12+i\gamma,\,\xi(\frac{\cdot}{d}))=0}
+ \frac{\cos(\gamma\log x)}{\frac14+\gamma^2}\Bigr),
+\end{equation}
+where $\gamma$ runs over positive and negative ordinates. The untwisted zeros enter with a plus sign and the
+twisted zeros with a minus sign, and the sums converge absolutely. A zero $\beta+i\gamma$ with $\beta>\frac12$ of an
+untwisted $L$-function would add a term of size $x^{\beta-1/2}$ to the right-hand side.
+
+We tested \eqref{eq:zeros}, and with it our transcription of Definition~\ref{def:R}, on the smallest case $d=7$,
+$M=1$, where the only untwisted function is $(s-1)\zeta(s)$ and the only twist is the Legendre symbol mod $7$; the
+constant in Definition~\ref{def:R} is then $L'/L(1,\chi_7)-\gamma_0-1=-1.5615800$ with $\gamma_0$ Euler's constant.
+The left-hand side was computed from the definition with a sieve up to $x=10^7$; the right-hand side from the
+$29$ zeros of $\zeta$ and the $59$ zeros of $L(s,\chi_7)$ up to height $100$, located numerically
+(Figure~\ref{fig:remainder}). For $10^3\le x\le10^7$ the two differ by at most $0.045$, the size of the truncated
+tail, and $\sqrt x\,R_{7,1}(x)$ stays in $[-0.15,0.19]$; in particular $R_{7,1}(x)\to0$, which a wrong constant in
+Definition~\ref{def:R} would prevent. The pair $(d,M)=(7,1)$ does not satisfy the hypotheses of
+Theorem~\ref{thm:bound}; the function $R_{d,1}$ is the auxiliary remainder of (D2) below. This is an
+illustration and a check of our prose, not evidence for the theorem.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.92\textwidth]{fig_remainder.pdf}
+\caption{The remainder of Definition~\ref{def:R} for $d=7$, $M=1$, scaled by $\sqrt x$. Solid: computed from the
+definition. Dashed: the sum \eqref{eq:zeros} over the zeros up to height $100$, in which the zeros of $\zeta$ count
+positively and those of $L(s,\chi_7)$ negatively.}\label{fig:remainder}
+\end{figure}
+
+\section{The prime bound from $(\star)$}\label{sec:star}
+Fix $N_0$ and $d$ as in Theorem~\ref{thm:bound}, and let $K=\Q(\sqrt{-d})$. The proof works with \emph{admissible
+data} $\cD$ (\lean{Data}; reading base $728$ lines). In this section $\cD$ may be treated as a black box that
+carries the following numbers: three real scales $x,x_1,b$; a number of \emph{lifts} $m$;
+three counts $f$, $\tops$, $\thick$, with $f=\tops\cdot\varphi(N_0)$; the \emph{long order} $\alpha$, a real number
+of size about $xb$; the \emph{budget} $\cB=f\,\alpha\log^3 b$; and the \emph{remainder} $\rem(\cD)$, which enters
+only through the identity (D2) below. The scales satisfy
+\[ (\log b)^{100}\le x,\qquad x^{10^6}\le x_1,\qquad x_1^{10^6}\le b,\qquad(\log x_1)^6\le\log b,\qquad
+\sqrt x\le m\le 2\sqrt x \]
+(and a lower bound for $\log\log b$ in terms of the parameters).
+
+For orientation, in the library's own summary the data consist of: a CM field
+$E$ over $K$ with $f$ infinite places, among them two finite sets, the \emph{tops} and the \emph{thick} places;
+a definite unitary group $U(k)$, whose algebraic forms are called \emph{columns}, and an indefinite unitary group
+$U(r)$, whose cusp forms are called \emph{rows}, with $r+1=k+m$; $m$ theta lifts from rows; and a prime level. The
+remainder $\rem(\cD)$ is a sum over the tops of a prime sum less its expected value.
+
+\begin{theorem}[$(\star)$; \lean{star_inequality}]\label{thm:star} For all admissible data,
+$m\cdot\rem(\cD)\le(\log b)^2\,\cB$.\end{theorem}
+
+Three further inputs are used.
+\begin{itemize}
+\item[(D1)] \lean{exists_data} (proof weight $8{,}243$). For $0<\varepsilon<\frac1{100}$ and every large $x$ there
+are admissible data at scale $x$ with $\log b=x^{\varepsilon}$, $\log x_1=x^{\varepsilon/6}\ge(10^6\log x)^2$ and
+$\thick\ge\tops/\log b$. (Lean writes $\tops$ here as $3^c2^s$, in the notation of Section~\ref{sec:why}; that this is the
+number of tops is in the certificate.)
+\item[(D2)] \lean{Data.remainder_eq} (proof weight $8{,}068$). $\rem(\cD)=\alpha\bigl(\thick\,(R_{d,N_0}(x)-R_{d,N_0}(x_1))+\tops\,R_{d,1}(x_1)\bigr)$.
+\item[(D3)] \lean{IsPolar.exists_window_sub_mul_le} (proof weight $85$; statement over one definition). If $E$
+and $E'$ are polar, then for all large $t$ and \emph{every} $c\in[0,e^t]$ there is $u\in[t,t^2]$ with
+$E(u)-c\,E'(u)\le e^{-t}$.
+\end{itemize}
+
+\begin{proof}[Proof of Theorem \ref{thm:bound} from Theorem \ref{thm:star}]
+Let $x$ be large and take data by (D1). Put $t=10^6\log x$ and $c=\tops/\thick$, so $0\le c\le\log b=x^\varepsilon\le e^t$.
+The prime $d$ is $\equiv7\bmod8$ and prime to $N_0$ (as in Section~\ref{sec:top}), so by L1 both
+$E(u)=R_{d,N_0}(e^u)$ and $E'(u)=R_{d,1}(e^u)$ are polar. By (D3) there is $u\in[t,t^2]$ with
+\[ R_{d,N_0}(e^u)-c\,R_{d,1}(e^u)\le e^{-t}=x^{-10^6}. \]
+The uniformity of (D3) in $c$ matters here, because $c$ depends on the data and so on $x$. Now replace the second
+scale by $x_1=e^u$. The data remain admissible: $x_1\ge e^t=x^{10^6}$, and $\log x_1\le t^2\le x^{\varepsilon/6}$
+by (D1), so $(\log x_1)^6\le\log b$ and $x_1^{10^6}\le b$. Dividing (D2) for the new data by $\alpha\,\thick$,
+\[ R_{d,N_0}(x)=\frac{\rem(\cD)}{\alpha\,\thick}+\bigl(R_{d,N_0}(x_1)-c\,R_{d,1}(x_1)\bigr). \]
+By $(\star)$, $\rem(\cD)\le(\log b)^2\cB/m=f\,\alpha\log^5 b/m$, so the first term is at most
+\[ \frac{f\log^5 b}{m\,\thick}=\frac{\tops\,\varphi(N_0)\log^5 b}{m\,\thick}\le\frac{\varphi(N_0)\log^6 b}{m}
+ \le\varphi(N_0)\,x^{6\varepsilon-1/2}, \]
+using $\thick\ge\tops/\log b$, $\log b=x^\varepsilon$ and $m\ge\sqrt x$. Hence
+$R_{d,N_0}(x)\le\varphi(N_0)\,x^{6\varepsilon-1/2}+x^{-10^6}\le x^{8\varepsilon-1/2}$ for large $x$.
+\end{proof}
+The saving $x^{-1/2}$ is $1/m$: it is the number of lifts. This proof follows the Lean proof of
+Theorem~\ref{thm:bound}, which has fifteen lines, step by step; there the three final estimates are one comparison of monomials
+on the scales of $\cD$. The prose deduction itself is not machine-checked.
+
+\section{Why this sum, and why one half}\label{sec:why}
+Two features of Theorem~\ref{thm:bound} look arbitrary: the weight $\lambda(\nu)(1/\nu-1/x)$ and the exponent
+$\frac12$. Both can be traced in the library. This section reports what the definitions and comments named below
+say; we have read those, not the proofs beneath them, and the arithmetic is ours.
+
+\paragraph{Where the primes come from.} The rows are lifted by theta series, and the proof takes derivatives
+(\emph{jets}) of the lifts of the long order $\alpha$ at each top $\tau$. At a prime $p$ that does not split in
+$K=\Q(\sqrt{-d})$, such jets are forced to be divisible by a power of $p$: in the words of the library
+(\texttt{JetDivisibility.lean}), ``each derivative gains and couplings with partner places take back, leaving about
+$(a/p-w)_+$ at inert $p$ for order $a$ against partner order $w$; this is the weight of the prime sum''; the
+comment cites Katz, \emph{Divisibilities, congruences, and Cartier duality} (1981). Summed over prime powers, the forced
+divisibility of a jet of order $y$ at a place $\sigma$ is (\lean{Data.primeSum})
+\[ \sum_{\nu\le\alpha}\Lambda(\nu)\bigl(1-(\tfrac{\nu}{d})\bigr)\,\bigl(y/\nu-w(-\nu\sigma)\bigr)_+,\qquad
+ w=\alpha/x \text{ at the thick places},\quad w=\alpha/x_1 \text{ elsewhere}. \]
+This explains the three features of Definition~\ref{def:R}. The factor $1-(\frac{\nu}{d})$ vanishes at the split
+primes, where nothing is forced. For $y=\alpha$ and a thick partner place the last factor is
+$\alpha\,(1/\nu-1/x)_+$: the smoothing weight, and the cut-off at $\nu\le x$, are the positive part of a difference
+of two orders of vanishing. And the congruence $\nu\equiv1\bmod N_0$ selects the $\nu$ for which the partner place
+$-\nu\tau$ of a top is thick (a comment in the proof of \lean{Data.remainder_eq}: ``as $\tau$ runs over the tops, $-\nu\tau$ meets every
+thick place if $\nu\equiv1\bmod N_0$, and none otherwise''). The remainder $\rem(\cD)$ is this sum at the tops
+less its expected value, and it enters the height of each of the $m$ lifts, whence the product $m\cdot\rem(\cD)$
+in $(\star)$.
+
+\paragraph{Why one half.} The saving in Theorem~\ref{thm:bound} is $1/m$, so the exponent is decided by how large
+$m$ may be. The data require $m\le2\sqrt x$, and the following count shows why about $\sqrt x$ is the limit. The
+level is a prime $N$ with $m\log b\le\log N\le30\,m\log b$: it grows with $m$ because, in the library's words, the
+level pays the excess of the $m$ lifts. The loss allowed at the prime $N$ is $4mfb$ (\lean{allowedLoss}), and
+all allowed losses, weighted by $\log p$, must fit in the budget (\lean{sum_allowedLoss_mul_log_le}):
+\[ 4mfb\cdot\log N\;\le\;\cB=f\,\alpha\log^3b,\qquad\text{that is, with }\alpha\approx xb,\qquad m^2\;\lesssim\;x\log^2 b. \]
+Since $\log b=x^{\varepsilon}$, this allows $m\le x^{1/2+\varepsilon}$ and no more: one factor $m$ counts the lifts
+and the other is $\log N$. Rubinstein~\cite[\S10]{RubOutline} gives the same count for the prime $N$ and names two further costs with bounds
+quadratic in $m$, both in Theorem C; we did not re-derive those.
+
+The limit is the right one, with one proviso. Suppose that $R_{d,N_0}(x)\le x^{\beta-1}$ for large $x$ with some
+$0<\beta<\frac12$. By GRH and the functional equation, the functions $\tilde L$ have no zeros with $\re s>0$ off
+the line $\re s=\frac12$, so the residue $r(u)$ of L1 is $0$ at every real $u>\beta$ other than $u=\frac12$.
+If also $r(\frac12)\ge0$, as is the case when no twisted $L$-function vanishes at $s=\frac12$, then L2 gives
+$r(\rho)=0$ at every $\rho$ on the critical line: at each point the twisted and the untwisted functions would
+have equally many zeros. This is impossible, because among the zeros with $|\gamma|\le T$ the twisted functions have more, by
+about $\varphi(N_0)\,\frac{T}{\pi}\log d$ (their conductors are larger by the factor $d$). So no bound with an
+exponent below $\frac12$ can hold, unless twisted $L$-functions vanish at the central point; that is not expected,
+but GRH does not exclude it. With this proviso the method saves as much as the truth allows, up to
+$x^{8\varepsilon}$. Figure~\ref{fig:remainder} shows the returns to positive values for
+$d=7$. The argument of this paragraph is ours and is given in prose only; and we have not tested our reading of
+the balance by altering the library.
+
+\paragraph{Why these hypotheses.} A full account of the conditions on $N_0$ and $d$ is in~\cite[\S6]{RubOutline}.
+We record what can be traced in the library (mainly in \texttt{New/Data/Different.lean}) and is in our certificate. The CM field of the data is $E=K(\zeta)$, where $\zeta$ is a
+root of unity of order $N_1=3^c2^sN_0$, so the infinite places of $E$ are indexed by $(\Z/N_1)^\times$. The tops
+are the places of class $1$ mod $N_0$, and the thick places have class $-1$ mod $3^cN_0$.
+\begin{itemize}
+\item \emph{$N_0$ divides $2(d+1)$.} Then every prime dividing $N_1$ divides $(d+1)/4$, the norm of
+$(1+\sqrt{-d})/2$, and so splits in $K$ (\lean{Parameters.chiK_eq_one_of_dvd}). Since $2\cdot3\cdot5\cdot7\cdot11$ divides
+$N_0$, every prime that does not split in $K$ is at least $13$ (\lean{Parameters.thirteen_le_of_chiK_ne_one}), and the local
+form of the theta function at non-split primes is stated for $p\ge13$ (\lean{CMLattice.exists_formal_parameter}).
+The factor $11$ is not needed: Rubinstein~\cite[\S6]{RubOutline} reports that the readable and the compact editions of the shorter proof both compile with $1680$ in
+place of $18480$ and $p\ge11$ in place of $p\ge13$.
+\item \emph{$16$ divides $N_0$.} With the first condition, $8\mid d+1$, so $d\equiv7\bmod8$, which the library derives and does not assume. By its
+comments this gives that $2$ splits in $K$, that the CM curves have good reduction everywhere, that the class
+number of $K$ is odd, and, in the zero-density estimate behind L3, that $(\frac{n}{d})=(\frac{-d}{n})$.
+\item \emph{$16\cdot5\cdot7$ divides $N_0$.} With $9\mid3^c$ this gives $5040\mid N_1$: the field $E$ contains the
+$5040$-th roots of unity, a condition the library calls stably unramified (\lean{StablyUnram}).
+\item \emph{$N_0$ does not divide $d+1$.} Then no power of $d$ is $\equiv-1\bmod N_0$
+(\lean{Parameters.pow_d_ne_neg_one}). The class $-1$ is that of the thick places. With a general exponent the lemma is used
+twice: to show that a prime $p$ with $-p^e\equiv1\bmod N_0$ for some $e$ is not $d$
+(\lean{Data.ne_d_of_placeClass_eq}), and to show that, at a prime dividing $N_1d$, two thick places both
+belong to the CM type or both do not (\lean{cmSign_eq_of_thick}).
+\end{itemize}
+The thick places themselves are a set without certain three-term relations, obtained by a construction of Behrend
+type (\texttt{New/Data/DataExist.lean}, which cites Behrend and Shapira). So additive combinatorics enters the
+proof as well, in the existence of the data (D1).
+
+\section{The squeeze}\label{sec:squeeze}
+$(\star)$ is where the three deep theorems meet. One covolume of a family of lifted rows is bounded from above
+(the forms are short, and there are enough of them) and from below (they are integral, and the product formula
+holds). Stripped of its meaning, the step is a statement about nine real numbers. In it $\Delta$ stands for the
+dimension of the space of rows, $n$ for the number of independent rows found, $H$ for the main height per row,
+$\mu$ for $m\,\rem(\cD)$, $U=\log b\cdot\cB$ for the unit of error, and $\delta$ for the logarithm of an index.
+The main term $H$ occurs on both sides and cancels; what remains bounds the prime sum.
+
+\begin{lemma}[Squeeze; \lean{squeeze}, Mathlib only]\label{lem:squeeze}
+Let $\Delta,n,H,\mu,U,\delta,b,x,\cB$ be real numbers with $\Delta>0$, $b>0$, $x\ge0$ and $n\le\Delta$, and put
+$h=H-\mu+U$. Assume
+\begin{align*}
+&\text{(long)}\quad \Delta\,(H-3U)\le n\,h+2\delta, &&\text{(enough)}\quad (1-4/b^2)\,\Delta\le n,\\
+&\text{(index)}\quad \delta\le 5\,\Delta\log(1+b^2)\,\cB, &&\text{(crude)}\quad -h\le b^2x^{99}.
+\end{align*}
+Then $\mu\le 4U+4x^{99}+10\log(1+b^2)\,\cB$.
+\end{lemma}
+\begin{proof} Write $n\,h=\Delta\,h+(\Delta-n)(-h)$. Since $n\le\Delta$ we have $\Delta-n\ge0$, so by (crude)
+$(\Delta-n)(-h)\le(\Delta-n)\,b^2x^{99}$; by (enough) $\Delta-n\le4\Delta/b^2$, and $b^2x^{99}\ge0$ because
+$x\ge0$, so $(\Delta-n)(-h)\le4\Delta\,x^{99}$. With (long) and (index),
+\[ \Delta\,(H-3U)\le\Delta\,\bigl(H-\mu+U+4x^{99}+10\log(1+b^2)\,\cB\bigr). \]
+Divide by $\Delta$; $H$ cancels.\end{proof}
+The lemma is applied to a family of rows. Its \emph{lifts} are the theta lifts of its members, of which the
+untwisted one is written $\Theta_1$; norms $\|\cdot\|_\sigma$ and covolumes are taken at each conjugate $\sigma\in\operatorname{Aut}\C$;
+and the family has \emph{log-index at most} $\delta$ (\lean{Data.IndexLe}) if, prime by prime, a change of basis
+with determinant of total logarithmic size at most $\delta$ makes all its lifts integral.
+\begin{boxF}[\lean{Data.exists_family_covolumeSq_le}; proof weight $68{,}108$] There are $n\ge(1-4/b^2)\Delta$
+linearly independent rows, of log-index $\delta\le5\Delta\log(1+b^2)\,\cB$, whose untwisted lifts have squared
+covolume at most $\exp\bigl(n\,(H-\mu+U)\bigr)$ at every $\sigma\in\operatorname{Aut}\C$.\end{boxF}
+In the library, Lemma F is deduced from Theorems A and B of Section~\ref{sec:boxes} in nine lines: a basis is
+extracted from the short forms, and the covolume of a family is bounded by the product of the lengths (Hadamard).
+
+\begin{proof}[Proof of Theorem \ref{thm:star}] Take the family of Lemma F and apply Theorem C to it with
+$V=n\,(H-\mu+U)$; this is (long). Lemma F gives (enough) and (index), and $n\le\Delta$ because the rows are
+independent. The library's crude bound $|H|+m\,|\rem(\cD)|\le b^2x^{99}$
+(\lean{Data.abs_mainHeight_add_remainder_le}; proof weight $8{,}167$) and $U>0$ give (crude); $\Delta>0$ is
+\lean{Data.finrank_rows_ne_zero}, which is also part of Theorem B. Lemma~\ref{lem:squeeze} yields
+$\mu\le4U+4x^{99}+10\log(1+b^2)\,\cB$, and on the scales of $\cD$ the right-hand side is at most
+$(\log b)^2\cB$.\end{proof}
+The certificate contains this deduction as \lean{star_from_squeeze}: the kernel confirms that $(\star)$ follows
+from Lemma~\ref{lem:squeeze}, Lemma F, Theorem C and the three auxiliary facts just named. The library's own proof
+of $(\star)$ does not call our lemma; it carries out the same arithmetic in place, as one sees by comparing the two
+texts (\texttt{src/New/Main.lean}, lines 128--145).
+
+\section{The three certified theorems}\label{sec:boxes}
+Notation: $\Theta_1$, $\|\cdot\|_\sigma$, the log-index and $H,\mu,U,\Delta$ are as in Section~\ref{sec:squeeze}, and
+$P_s$ ($s$ in a finite group $\mathsf G$ of the data) are the projected Poincar\'e operators from columns to rows.
+These operators, the group $\mathsf G$ and the ramified columns are not defined in this paper: the three statements
+are given to show their shape.
+\begin{boxA}[\lean{Data.short_forms}] There is a rational $\kappa>0$ such that, with $B_s=\kappa P_s$: (a) the
+integral ramified columns $v$ with $\|\Theta_1B_sv\|^2_\sigma\le\exp(H-\mu+U)$ for all $s,\sigma$ span the space
+of ramified columns; (b) for every finite $T\subseteq\mathsf G$, every finite family in
+$\bigcup_{s\in T}B_s(\text{integral ramified columns})$ has log-index at most $|T|\dim(\text{columns})\,\cB$.\end{boxA}
+\begin{boxB}[\lean{Data.enough_forms}] Rows and columns are non-zero, and for some $T\subseteq\mathsf G$ with
+$|T|\dim(\text{columns})\le 5\Delta\log(1+b^2)$ the images of the $P_s$, $s\in T$, span a space of dimension at
+least $(1-4/b^2)\Delta$.\end{boxB}
+\begin{boxC}[\lean{Data.integral_forms_long}] If $n\ge(1-4/b^2)\Delta$ independent rows have log-index at most
+$\delta$ and their untwisted lifts have squared covolume at most $e^{V}$ at all $\sigma$, then
+$\Delta\,(H-3U)\le V+2\delta$.\end{boxC}
+\begin{center}\small\begin{tabular}{lrp{0.68\textwidth}}\toprule
+ & weight & largest parts of the library used, in declarations (general lemmas aside)\\\midrule
+A & 34{,}274 & Weil representation 1014, adelic 930, discrete series 677, class field theory 479\\
+B & 64{,}006 & Weil representation 1180, adelic 1024, Shimura varieties 928, cohomology 795, discrete series 692\\
+C & 78{,}135 & adelic 1115, Weil representation 1099, Shimura varieties 929, $p$-adic Hodge theory 810, cohomology 795\\\bottomrule
+\end{tabular}\end{center}
+How the three share their dependencies is shown in Section~\ref{sec:shape}. A reader who wishes to
+go below the waist needs the $2{,}838$ lines of definitions behind these three statements first.
+
+\section{The deep step as a game, and the game in miniature}\label{sec:game}
+A statement with alternating quantifiers is a game between a \emph{Skeptic}, who moves at every ``for all'', and a
+\emph{Prover}, who moves at every ``there exists''; a proof is a winning strategy for the Prover, and here the
+referee is the Lean kernel. In the chain of Figure~\ref{fig:glance} only one move of the Prover is deep, the
+squeeze: against a Skeptic who claims that $\mu=m\,\rem(\cD)$ is large, the Prover plays a family of rows that are
+short (A) and numerous (B), and whose covolume cannot be small because they are integral (C).
+
+The mechanism of this move is old. It is that of the Gelfond--Schnirelman method
+\cite{Montgomery,PritskerGS} and of Nair's proof of Chebyshev's lower bound~\cite{Nair}, which we now state as the
+same game on the smallest possible board. The library's own comment on $(\star)$ lists the Gelfond--Schnirelman
+method~\cite{PritskerGS} among related work, and Rubinstein~\cite{RubOutline} calls the
+mechanism Chebyshev's principle (Step 5) and carries out the construction built on it on small models with actual
+numbers (Appendix A). The detailed dictionary below is ours and is meant as a reading aid;
+it is not a statement about how the proof was found.
+
+\paragraph{The miniature.} The board is the interval $[0,1]$. Write
+$\ell_N=\operatorname{lcm}(1,\dots,N)=e^{\psi(N)}$, where $\psi(N)=\sum_{p^k\le N}\log p$.
+
+\begin{theorem}[Miniature squeeze; \lean{toy_squeeze}, Mathlib only]\label{thm:toy}
+Let $P$ be a polynomial with integer coefficients and degree $<N$, with $\int_0^1P>0$. If $P\le e^{-\eta}$ on
+$[0,1]$, then $\eta\le\psi(N)$.\end{theorem}
+\begin{proof} \emph{Integral.} $\int_0^1P=\sum_k c_k/(k+1)$ with $c_k\in\Z$ and $k+1\le N$, so
+$\ell_N\int_0^1P$ is an integer; it is positive, hence at least $1$. \emph{Short.} $\int_0^1P\le e^{-\eta}$.
+Together $1\le e^{\psi(N)-\eta}$.\end{proof}
+\begin{theorem}[Nair's move; \lean{nair}]\label{thm:nair} $\psi(2n+1)\ge n\log4$ for all $n\ge0$.\end{theorem}
+\begin{proof} Play $P=(X(1-X))^n$: degree $2n<2n+1$, positive on $(0,1)$, and at most $4^{-n}$ on $[0,1]$.\end{proof}
+
+Both proofs are complete, and both are checked as written in the ancillary file \texttt{Toy.lean}, which imports
+Mathlib only. The dictionary with the squeeze is as follows.
+
+\begin{center}\small\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}@{}}\toprule
+ & miniature & proof of GRH\\\midrule
+board & the interval $[0,1]$ & the two unitary groups of the data $\cD$\\
+pieces & integer polynomials of degree $<N$ & theta lifts of integral cusp forms (rows)\\
+how many & one & at least $(1-4/b^2)\dim(\text{rows})$ (Theorem B)\\
+short & $P\le e^{-\eta}$ on the board & norms $\le\exp(H-\mu+U)$ at all $\sigma$ (Theorem A)\\
+integral, so long & $\ell_N\int_0^1P$ is a positive integer, so $\ge1$ & covolume bounded below by the product
+  formula (Theorem C)\\
+primes enter through & the denominators $k+1$, cleared by $e^{\psi(N)}$ & the height, which contains
+  $\mu=m\,\rem(\cD)$\\
+outcome & $\psi(N)\ge\eta$, one-sided & $\mu\le(\log b)^2\cB$, one-sided\\
+formal proof & \texttt{Toy.lean}, 70 lines & $84{,}000$ lines\\\bottomrule
+\end{tabular}\end{center}
+
+\paragraph{What the miniature shows, and what it cannot.} It shows why the prime bound is one-sided (integrality
+bounds a quantity from one side only), why a one-sided bound is nevertheless enough (the Landau criterion), and where the
+difficulty must sit: in producing pieces that are short. On the board $[0,1]$ the method has a known limit. In its
+classical form, with $|P|\le e^{-\eta}$ on $[0,1]$, the ratio $\eta/\deg P$ cannot exceed the logarithm of the
+reciprocal of the integer Chebyshev constant of $[0,1]$; that constant is larger than $0.42$~\cite{BE,Pritsker}, so
+$\eta/\deg P<0.87$, and this board does not reach the prime number theorem, which needs $1$
+(see \cite[Ch.~10]{Montgomery}). The proof of GRH plays the same game on a board where it can be won with a saving
+of $x^{-1/2}$: many pieces instead of one, a main term $H$ that cancels in the squeeze, and $m\approx\sqrt x$ lifts
+whose number is the saving. Theorems A, B and C are the statements that the pieces on that board are short,
+numerous and integral, and the $84{,}000$ lines are the construction of the board. The miniature is therefore a
+complete small proof of the same shape, not a small proof of GRH.
+
+\paragraph{A second analogue: curves over finite fields.} The library's comment on $(\star)$ also cites
+Bombieri's account~\cite{Bombieri} of Stepanov's elementary proof of the Riemann Hypothesis for curves over finite
+fields, and the author's note~\cite{Alpoge} calls the argument ``a descendant of Stepanov's'', in which the
+chain of theta lifts stands for the multiplicity used by Stepanov and has length $\sqrt X$ for a prime sum of length $X$.
+Stepanov's proof is the same game on a board of intermediate size, and it has the feature the miniature lacks:
+a one-sided bound that is then turned into the full hypothesis. In outline: on a curve of genus $g$ over
+$\mathbb F_q$, $q$ a large square, one constructs with the Frobenius map a non-zero function that vanishes to high
+order at every rational point and has few poles (\emph{short}); a non-zero function has as many zeros as poles
+(\emph{integral}: this is the product formula on the curve); hence the number of rational points is at most
+$q+1+c_g\sqrt q$, an upper bound only. The lower bound is not proved by the same method: it follows by applying
+the upper bound to the twists of the curve in a Galois covering. The three proofs side by side:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}\toprule
+ & Chebyshev (Nair) & curves over $\mathbb F_q$ (Stepanov, Bombieri) & GRH (Alp\"oge)\\\midrule
+short piece & $(X(1-X))^n$ & function vanishing to high order at all rational points & family of theta lifts
+ (Theorems A, B)\\
+integrality & a positive integer is $\ge1$ & zeros and poles are equal in number & product formula for heights
+ (Theorem C)\\
+one-sided outcome & $\psi(N)\ge\eta$ & points $\le q+1+c_g\sqrt q$ & $R_{d,N_0}(x)\le x^{8\varepsilon-1/2}$\\
+other side & not needed & upper bound for the twists in a covering & Landau's lemma and a quadratic twist
+ (L2, L3)\\
+saving & a constant factor & $\sqrt q$ & $\sqrt x$\\\bottomrule
+\end{tabular}\end{center}
+The library itself contains a lemma named \lean{stepanov_count}
+(in the words of its file, ``Stepanov's count of zeros against degree''), used under Theorem A, and under
+neither B nor C, to bound the divisors of a Hecke operator. It suggests what to look for when reading below the waist: the construction
+of the short family, which is where Stepanov's method is ingenious, and which here occupies Theorems A and B.
+
+\section{A zoom map below the waist}\label{sec:zoom}
+Below $(\star)$ no single statement isolates the difficulty, but the proof can still be entered from the top one
+step at a time. The list below is computed from the dependency graph: under each theorem, the theorems its own
+proof uses directly that carry at least $30{,}000$ lines. The three numbers are the length of the
+theorem's own declaration, its proof weight, and its reading base, in lines. Two levels below $(\star)$ are shown.
+The ancillary file \texttt{zoom\_map.txt} continues for three more levels, to $34$ distinct theorems in all, and
+gives their modules. No theorem of the full list has an own declaration longer
+than $125$ lines: each step is short to read once its statement is understood, and the cost of understanding lies
+in the reading base, which in the full list is between $374$ and $2{,}826$ lines below $(\star)$.
+
+{\small\medskip
+\input{zoom}
+}
+
+\section{The certificate}\label{sec:cert}
+Three ancillary Lean files tie this text to the formal proof.
+\begin{itemize}
+\item \texttt{Squeeze.lean} ($33$ non-blank lines, imports Mathlib only): Lemma~\ref{lem:squeeze}.
+\item \texttt{Certificate.lean} ($133$ non-blank lines, imports the library and \texttt{Squeeze}). It contains the two
+deductions \lean{star_from_squeeze} (Section~\ref{sec:squeeze}) and \lean{grh_from_bound} (Section~\ref{sec:top});
+the formula of Definition~\ref{def:R}, as an identity true by unfolding; and the statements of
+Theorems \ref{thm:bound}, \ref{thm:landau}, \ref{thm:star}, A, B, of Lemma F, of L1--L3, of (D1)--(D3), of the crude
+bound, of GRH and of five facts about $N_0$ and $d$ from Section~\ref{sec:why} ($d\equiv7\bmod8$; the primes dividing $N_1$ split in $K$; the primes that do not split are at least $13$; no power of $d$ is $-1$ mod $N_0$; the thick places have class $-1$) and of the count of the tops, each written out again and closed by the library theorem of that name. Theorem C enters
+\lean{star_from_squeeze} with its full statement.
+\item \texttt{Toy.lean} ($70$ non-blank lines, imports Mathlib only): Theorems \ref{thm:toy} and \ref{thm:nair}
+(\lean{toy_integral}, \lean{toy_squeeze}, \lean{nair}).
+\end{itemize}
+All three compile against the verified build without error, and the two deductions depend on the three
+standard axioms only. Their SHA-256 sums are in the ancillary file \texttt{SHA256SUMS}.
+
+\paragraph{Controls.} A certificate that accepted anything would be worthless, so we altered the three files in
+sixteen ways, one symbol at a time, and checked that Lean refuses every altered version.
+\emph{Three false statements:} $\int_0^1P\ge0$ in place of $\int_0^1P>0$ in Theorem~\ref{thm:toy}
+(false for $P=0$); $3U$ in place of $4U$ in the conclusion of the squeeze (false for $n=\Delta$,
+$\cB=x=\delta=0$, $\mu=4U>0$, $H\ge3U$); $5$ in place of $51$ in the proof of GRH (then $\varepsilon<\frac1{100}$ fails).
+\emph{Thirteen altered transcriptions}, one constant or symbol each, in (D1)--(D3), Lemma F, the formula of
+Definition~\ref{def:R}, Theorems~\ref{thm:bound} and~\ref{thm:nair} the five facts about $N_0$ and $d$ and the count of the tops; the
+ancillary file \texttt{CONTROLS.txt} lists them.
+An altered transcription need not be a false statement (Theorem~\ref{thm:nair} with $\log5$ in place of $\log4$, one of the thirteen, is true): its refusal shows that
+the certificate pins the statement down exactly, not that the alternative fails.
+
+\paragraph{What the certificate does not do.} It checks Lean statements, not our typesetting of them: that the
+prose of this paper renders those statements correctly is a matter of reading, and the two
+were compared line by line in a separate check. The step from Theorems A and B to Lemma F is in the library, not in the
+certificate.
+
+\section{Limits}\label{sec:limits}
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}@{}}\toprule
+step & status in this paper\\\midrule
+GRH from Theorems \ref{thm:bound}, \ref{thm:landau} & proved here; kernel-checked (\lean{grh_from_bound})\\
+Theorem~\ref{thm:landau} from L1, L2, L3 & proved here, following the Lean proof; prose not machine-checked\\
+L1, L2, L3 & stated and certified; sketched in Remark~\ref{rem:inputs}; L3 is not elementary\\
+Theorem~\ref{thm:bound} from $(\star)$, (D1)--(D3) & proved here, following the Lean proof; prose not machine-checked\\
+(D1), (D2), (D3) & stated and certified; not explained ((D1), (D2): about $8{,}000$ lines each)\\
+$(\star)$ from Lemma F, Theorem C & proved here; kernel-checked (\lean{star_from_squeeze})\\
+Lemma F from Theorems A, B & in the library; stated and certified here\\
+crude bound, $\Delta>0$, comparison of scales & used as stated; not explained\\
+Theorems A, B, C & stated and certified only\\\bottomrule
+\end{tabular}\end{center}
+The deductions written out here correspond to $86$ lines of Lean, in four theorems.
+All but $108$ of the $83{,}944$ lines (these $86$, the $18$ of Lemma F and $4$ in two small declarations) lie under the eleven inputs that are stated and not proved here: Theorems A,
+B, C, L1--L3, (D1)--(D3), the crude bound and $\Delta>0$. The measurements show that this rest has no
+further waist of comparable quality, so a human account of it must be layered like a monograph and cannot be cut
+like a paper (the written proof~\cite{Liu} has $698$ pages); the zoom map of Section~\ref{sec:zoom} is a table of contents of the formal proof, not a substitute for such an account.
+The waist and the citation test depend on thresholds, which we have stated; the citation test is a greedy search.
+Section~\ref{sec:why} is a reading of definitions and comments, not of proofs; its argument that the exponent
+$\frac12$ cannot be lowered is conditional and is given in prose only. The numerical test of
+Section~\ref{sec:top} concerns one pair $(d,M)$ outside the theorem. The miniature of Section~\ref{sec:game} is a
+complete proof of Chebyshev's lower bound and of nothing more. Finally, the theorem covers Dirichlet $L$-functions
+only: consequences of GRH that need other $L$-functions, such as Artin's conjecture on primitive roots, do not
+follow from it.
+
+\paragraph{Acknowledgement.} AI tools assisted in the preparation of this work. The author is responsible for
+its content.
+
+\begin{thebibliography}{99}
+\bibitem{Alpoge} L.~Alp\"oge, note accompanying the Lean proof of the Riemann Hypothesis, 20 November 2026,
+\texttt{alpo.ge/remark.pdf}, with the Lean archive at \texttt{alpo.ge}.
+\bibitem{Bombieri} E.~Bombieri, Counting points on curves over finite fields (d'apr\`es S.~A.~Stepanov),
+S\'eminaire Bourbaki 1972/73, exp.~430, Lecture Notes in Math.\ 383, Springer, 1974, 234--241.
+\bibitem{BE} P.~Borwein and T.~Erd\'elyi, The integer Chebyshev problem, \emph{Math.\ Comp.} 65 (1996), 661--681.
+\bibitem{lean4lean} M.~Carneiro, Lean4Lean: verifying a typechecker for Lean, in Lean, arXiv:2403.14064.
+\bibitem{Jutila} M.~Jutila, On mean values of Dirichlet polynomials with real characters, \emph{Acta Arith.} 27
+(1975), 191--198.
+\bibitem{Landau} E.~Landau, \"Uber einen Satz von Tschebyschef, \emph{Math.\ Ann.} 61 (1905), 527--550.
+\bibitem{Liu} B.~Liu, On a complete written proof of the Generalized Riemann Hypothesis for Dirichlet
+$L$-functions, arXiv:2611.38136v2, 1 December 2026, 698 pp.
+\bibitem{Mathlib} The mathlib Community, The Lean mathematical library, in \emph{Proc.\ 9th ACM SIGPLAN Int.\ Conf.\
+on Certified Programs and Proofs (CPP 2020)}, 367--381.
+\bibitem{Molnar} Z.~G.~Moln\'ar, From proof construction to independent checking: reproducing the Lean
+verification of RH and Dirichlet GRH on AArch64, arXiv:2611.39024v1, 28 November 2026.
+\bibitem{Montgomery} H.~L.~Montgomery, \emph{Ten Lectures on the Interface between Analytic Number Theory and
+Harmonic Analysis}, CBMS Regional Conf.\ Ser.\ in Math.\ 84, Amer.\ Math.\ Soc., 1994.
+\bibitem{MV} H.~L.~Montgomery and R.~C.~Vaughan, \emph{Multiplicative Number Theory I: Classical Theory},
+Cambridge Univ.\ Press, 2007.
+\bibitem{Lean4} L.~de~Moura and S.~Ullrich, The Lean 4 theorem prover and programming language, in
+\emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput.\ Sci.\ 12699, Springer, 2021, 625--635.
+\bibitem{Nair} M.~Nair, On Chebyshev-type inequalities for primes, \emph{Amer.\ Math.\ Monthly} 89 (1982), 126--129.
+\bibitem{Pritsker} I.~E.~Pritsker, Small polynomials with integer coefficients, \emph{J.\ Anal.\ Math.} 96 (2005),
+151--190; arXiv:math/0101166.
+\bibitem{PritskerGS} I.~E.~Pritsker, The Gelfond--Schnirelman method in prime number theory, \emph{Canad.\ J.\
+Math.} 57 (2005), 1080--1101.
+\bibitem{Roadmap} rh-lean-roadmap (project), The Riemann hypothesis and GRH for Dirichlet $L$-functions: a
+readable account of the Lean proof in Alp\"oge's archive, Zenodo, 26 November 2026, doi:10.5281/zenodo.24562451.
+\bibitem{RubCheck} M.~O.~Rubinstein, An independent check of the Lean proof of RH and GRH, 21 November 2026,
+\texttt{mrubinst.github.io/grh-lean-verification}.
+\bibitem{RubOutline} M.~O.~Rubinstein, An outline of the shortened proof of the Riemann hypothesis, version 1.5.15,
+11 December 2026, 61 pp., available from the author's web page, \texttt{www.math.uwaterloo.ca/\~{}mrubinst}.
+\bibitem{grhlean} L.~Sernau et al., shorter Lean proof of the Riemann Hypothesis and of GRH for Dirichlet
+$L$-functions, \texttt{github.com/lsernau/grh-lean}, commit \texttt{72fead1}, 25 November 2026; we use its compact
+edition (folder \texttt{grh-compact}).
+\bibitem{Sutherland} A.~V.~Sutherland, Verification files for the Lean proof of the Riemann Hypothesis, and for the
+shorter Lean proof, \texttt{math.mit.edu/\~{}drew/grh} and \texttt{math.mit.edu/\~{}drew/shortgrh}, November 2026.
+\bibitem{Takamatsu} K.~Takamatsu et al., Pruned or rewritten? Tracing declarations
+across three versions of a 17-million-line Lean proof of the Riemann Hypothesis, based on eduinformatics,
+arXiv:2611.38669v2, 1 December 2026.
+\end{thebibliography}
+\end{document}

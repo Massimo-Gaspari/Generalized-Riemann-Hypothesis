@@ -1,0 +1,19 @@
+Anatomy of a Formal Proof of the Generalized Riemann Hypothesis: paper, certificate and measurement scripts.
+Copyright 2026 Massimo Gaspari.
+
+The code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE); the paper is licensed
+under CC BY 4.0.
+
+Third-party material
+
+This repository builds on, and does not include, the Lean proof at github.com/lsernau/grh-lean (commit 72fead1),
+a shorter arrangement by L. Sernau et al. of Levent Alpöge's Lean proof, licensed under the Apache License,
+Version 2.0. As that licence requires, its attribution notice is repeated here:
+
+    GRH: a Lean 4 proof of the Generalized Riemann Hypothesis for Dirichlet L-functions (compact edition)
+    Copyright 2026 Anthropic, PBC
+
+Taken from that work, with changes: in lean/Certificate.lean, the statements restated there and the proof of
+`grh_from_bound`, which is the library's proof of `New.grh` under a new name; in the paper, short quotations of
+its comments, marked as such. data/grh_compact_depgraph.tsv.gz and data/zoom_map.txt list the names of its
+declarations and the dependencies between them.

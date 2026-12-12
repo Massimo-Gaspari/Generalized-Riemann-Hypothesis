@@ -1,0 +1,25 @@
+Controls of the certificate files (Squeeze.lean, Certificate.lean, Toy.lean).
+Each line is one altered copy of one file: exactly one occurrence of the text on the left is replaced by the text
+on the right, and the copy is compiled against the verified build. All 16 copies are refused by Lean (exit code 1,
+with the error at or just below the altered line); the unaltered files compile with exit code 0.
+Last run: 12 December 2026, Lean 4.35.0, grh-lean at commit 72fead1.
+
+Alterations that make a statement, or a step of a proof, false (see Section 11 of the paper)
+ 1  Toy.lean          (pos : 0 < ∫ x in (0 : ℝ)..1, aeval x P)        ->  0 ≤ ∫ ...
+ 2  Squeeze.lean      mRem ≤ 4 * L + 4 * x ^ 99                       ->  mRem ≤ 3 * L + 4 * x ^ 99
+ 3  Certificate.lean  set ε := (ρ.re ⊓ 1 - 2⁻¹) / 51                  ->  ... / 5
+
+Altered transcriptions (the altered statement need not be false)
+ 4  Certificate.lean  (D1)  (1e6 * log x) ^ 2 ≤ log D.x₁              ->  (1e6 * log x) ^ 3 ≤ log D.x₁
+ 5  Certificate.lean  (D2)  #D.tops * primeError P.d 1 D.x₁           ->  #D.thick * primeError P.d 1 D.x₁
+ 6  Certificate.lean  (D3)  ∃ u ∈ Set.Icc t (t ^ 2)                   ->  ∃ u ∈ Set.Icc t t
+ 7  Certificate.lean  (F)   (1 - 4 / D.b ^ 2) * D.rowDim ≤ n          ->  (1 - 3 / D.b ^ 2) * D.rowDim ≤ n
+ 8  Certificate.lean  formula of the remainder: ... - 1) / totient    ->  ... - 2) / totient
+ 9  Certificate.lean  prime bound: x ^ (8 * ε + 2⁻¹ - 1)              ->  x ^ (7 * ε + 2⁻¹ - 1)
+10  Toy.lean          nair: n * Real.log 4 ≤ ψ (2 * n + 1)            ->  n * Real.log 5 ≤ ψ (2 * n + 1)
+11  Certificate.lean  chiK P.d p ≠ 1 → 13 ≤ p                         ->  ... → 17 ≤ p
+12  Certificate.lean  P.d % 8 = 7                                     ->  P.d % 8 = 3
+13  Certificate.lean  (P.d : ZMod P.N₀) ^ n ≠ -1                      ->  ... ≠ 1
+14  Certificate.lean  P.placeClass d σ = -1  (thick places)           ->  P.placeClass d σ = 1
+15  Certificate.lean  p ∣ P.N₁ s → chiK P.d p = 1                     ->  ... = -1
+16  Certificate.lean  #D.tops = towerDeg D.s                          ->  ... = towerDeg D.s + 1
